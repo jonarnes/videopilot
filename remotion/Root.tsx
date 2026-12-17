@@ -1,20 +1,21 @@
 import * as React from 'react';
-import {AbsoluteFill, Composition, Img, OffthreadVideo, Sequence, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Composition, Img, OffthreadVideo, Sequence, useCurrentFrame} from 'remotion';
 
-type Scene = {text:string; frames:number; highlight?:string; image?:string; video?:string};
+type Scene = {text:string; frames:number; highlight?:string; image?:string; video?:string; audio?:string; rate?:number};
 const parse = (title:string):Scene[] => {
   const v2=title.startsWith('pilot2:');
   const rows = v2 ? JSON.parse(title.slice(7)) : title.startsWith('pilot:') ?
     JSON.parse(title.slice(6)) : [title,'En idé blir til en video','Klar for egne bilder'].map(text=>({text}));
-  if(!Array.isArray(rows)||![3,4,5].includes(rows.length)) throw Error('Ugyldig antall scener');
-  const scenes=rows.map(({text,frames,highlight,image,video})=>{
+  if(!Array.isArray(rows)||![3,4,5,6].includes(rows.length)) throw Error('Ugyldig antall scener');
+  const scenes=rows.map(({text,frames,highlight,image,video,audio,rate})=>{
     if(typeof text!=='string'||!text.trim()||text.length>68)throw Error('Ugyldig tekst');
     for(const src of [image,video])if(src){
       const url=new URL(src);
       if(url.protocol!=='https:'||!['cdn.pixabay.com','pixabay.com'].includes(url.hostname)||url.port||url.username||url.password)throw Error('Ugyldig mediekilde');
     }
     if(v2&&(!Number.isInteger(frames)||frames<1))throw Error('Ugyldig varighet');
-    return {text,frames:v2?frames:150,highlight,image,video};
+    if(audio&&(!/^[a-f0-9-]{36}$/.test(audio)||!Number.isFinite(rate)||rate<1||rate>1.2))throw Error('Ugyldig lyd');
+    return {text,frames:v2?frames:150,highlight,image,video,audio,rate};
   });
   if(scenes.reduce((n,s)=>n+s.frames,0)!==450)throw Error('Forventet 15 sekunder');
   return scenes;
@@ -25,15 +26,17 @@ const Shot:React.FC<{s:Scene;index:number;count:number}>=({s,index,count})=>{
   const [badPhoto,disablePhoto]=React.useState(false);
   const t=(f+1)/s.frames;
   const k=1-Math.pow(1-Math.min(1,(f+1)/9),3);
-  const accent='#D5FF70';
+  const accent=index%2?'#75EDFF':'#D5FF70';
   const word=s.highlight||'';
   const i=word?s.text.indexOf(word):-1;
-  const size=s.text.length>48?70:s.text.length>34?79:index===0?96:88;
+  const size=s.text.length>48?70:s.text.length>34?79:index===0?106:92;
   return <AbsoluteFill style={{overflow:'hidden',background:'radial-gradient(circle at 25% 25%,#236274,#071620 82%)',color:'white',fontFamily:'Arial,sans-serif'}}>
+    {s.audio?<Audio src={'http://127.0.0.1:3100/'+s.audio+'.wav'} playbackRate={s.rate||1}/>:null}
     {s.video?<OffthreadVideo muted src={s.video} style={full}/>:s.image&&!badPhoto?
-      <Img src={s.image} onError={()=>disablePhoto(true)} style={{...full,transform:'scale('+(1.01+t*.08)+')'}}/>:null}
+      <Img src={s.image} onError={()=>disablePhoto(true)} style={{...full,transform:'scale('+(1.01+t*.13)+')'}}/>:null}
     <AbsoluteFill style={{background:'linear-gradient(180deg,#01101900 8%,#03121C45 32%,#03121CEB 71%,#03121CFA 100%)'}}/>
-    <div style={{position:'absolute',left:78,width:800,bottom:508,transform:'translateY('+(1-k)*25+'px)',opacity:0.7+0.3*k}}>
+    {s.audio?<div style={{position:'absolute',top:190,left:78,background:'#041421cc',borderRadius:12,padding:'10px 18px',fontSize:31,fontWeight:700}}>KI-generert stemme</div>:null}
+    <div style={{position:'absolute',left:78,width:800,bottom:538,transform:'translateY('+(1-k)*32+'px) scale('+(0.944+0.056*k)+')',opacity:0.7+0.3*k}}>
       <div style={{display:'flex',gap:10,marginBottom:38}}>
         {Array.from({length:count},(_,j)=><div key={j} style={{width:410/count,height:10,borderRadius:6,background:'#ffffff59',overflow:'hidden'}}>
           <div style={{width:(j<index?100:j===index?t*100:0)+'%',height:'100%',background:accent}}/>
