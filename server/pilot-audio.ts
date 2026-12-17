@@ -16,6 +16,27 @@ if(token && token.length>=32){
     const path=req.url||'';
     const fail=(status:number)=>{res.writeHead(status);res.end();};
     if(req.method==='GET'&&path==='/health'){res.end('ok');return;}
+    if(req.method==='POST'&&path==='/photo'){
+      if(req.headers.authorization!=='Bearer '+token)return fail(401);
+      const chunks:Buffer[]=[];
+      let size=0;
+      try{
+        for await(const chunk of req){
+          size+=chunk.length;
+          if(size>8000000)return fail(413);
+          chunks.push(chunk);
+        }
+      }catch{return fail(400);}
+      const data=Buffer.concat(chunks);
+      const header=data.subarray(0,8).toString('hex');
+      if(!header.startsWith('ffd8ff') && header!=='89504e470d0a1a0a')return fail(415);
+      if(clips.size>=120||[...clips.keys()].filter(k=>k.endsWith('.photo')).length>=12)return fail(429);
+      const id=randomUUID(),key='/'+id+'.photo';
+      clips.set(key,data);
+      setTimeout(()=>clips.delete(key),1800000).unref();
+      res.writeHead(200,{'Content-Type':'application/json'});
+      res.end(JSON.stringify({id}));return;
+    }
     if(req.method==='POST'&&path==='/pcm'){
       if(req.headers.authorization!=='Bearer '+token)return fail(401);
       const chunks:Buffer[]=[];let size=0;
@@ -35,7 +56,7 @@ if(token && token.length>=32){
     const start=m?Number(m[1]):0,end=m&&m[2]?Math.min(data.length-1,Number(m[2])):data.length-1;
     if(start>end)return fail(416);
     if(m)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+data.length);
-    res.writeHead(m?206:200,{'Access-Control-Allow-Origin':'*','Content-Type':'audio/wav','Content-Length':end-start+1,'Accept-Ranges':'bytes'});
+    res.writeHead(m?206:200,{'Access-Control-Allow-Origin':'*','Content-Type':path.endsWith('.photo')?(data[0]===255?'image/jpeg':'image/png'):'audio/wav','Content-Length':end-start+1,'Accept-Ranges':'bytes'});
     res.end(req.method==='HEAD'?undefined:data.subarray(start,end+1));
   }).listen(3100,'0.0.0.0');
 }else console.warn('Pilot audio disabled: set PILOT_AUDIO_TOKEN (min 32 characters)');
