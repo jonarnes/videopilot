@@ -20,7 +20,7 @@ if(token && token.length>=32){
       if(req.headers.authorization!=='Bearer '+token)return fail(401);
       const chunks:Buffer[]=[];let size=0;
       try{
-        for await(const b of req){size+=b.length;if(size>480000)return fail(413);chunks.push(b);}
+        for await(const b of req){size+=b.length;if(size>672000)return fail(413);chunks.push(b);}
       }catch{return fail(400);}
       if(size<4800||size%2)return fail(422);
       if(clips.size>=120)return fail(429);
