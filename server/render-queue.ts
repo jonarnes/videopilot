@@ -1,3 +1,4 @@
+import { fitNotion } from "./fit-notion";
 import {
   makeCancelSignal,
   renderMedia,
@@ -90,6 +91,9 @@ export const makeRenderQueue = ({
         },
         outputLocation: path.join(rendersDir, `${jobId}.mp4`),
       });
+
+      await fitNotion(path.join(rendersDir, `${jobId}.mp4`),
+        composition.durationInFrames / composition.fps);
 
       jobs.set(jobId, {
         status: "completed",

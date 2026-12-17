@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y \
   libxcomposite1 \
   libxdamage1 \
   libatk-bridge2.0-0 \
+  ffmpeg \
   libcups2
 
 
