@@ -86,8 +86,8 @@ const Shot:React.FC<{s:Scene;index:number;count:number;continuous:boolean}> = ({
       </div>)}
     </div>
 
-    {s.audio||continuous?<div style={{position:'absolute',top:178,left:70,background:'#000c',borderRadius:12,
-      padding:'10px 18px',fontSize:31,fontFamily:'Arial,sans-serif',fontWeight:700}}>KI-generert stemme</div>:null}
+    {s.audio||continuous?<div style={{position:'absolute',bottom:0,right:0,background:'#000c',borderRadius:12,
+      padding:'10px 18px',fontSize:15,fontFamily:'Arial,sans-serif',fontWeight:700}}>KI-generert stemme</div>:null}
 
     {/* Punch captions */}
     <div style={{position:'absolute',left:70,width:860,top:620,textAlign:'center',lineHeight:1.08,
